@@ -1,4 +1,6 @@
 FROM oven/bun:1 AS base
+RUN apt-get update
+RUN apt-get install -y curl
 WORKDIR /app
 COPY package.json ./
 RUN bun install
