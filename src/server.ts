@@ -1,18 +1,23 @@
 import express, { type Request, type Response } from "express";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { EventEmitter } from "node:events";
+
 import { QueueFileManager } from "./queue.ts";
+import { QueueEntry } from "./types/queueEntry.types.ts";
 
 const DEFAULT_PORT = 3010;
 
 const app = express();
 const port = Number(process.env.PORT ?? DEFAULT_PORT);
 const queueToken = process.env.QUEUE_TOKEN ?? "";
-const queue = new QueueFileManager();
+const bus = new EventEmitter();
+const queue = new QueueFileManager(bus);
 
 app.set("view engine", "pug");
 app.set("views", join(dirname(fileURLToPath(import.meta.url)), "..", "views"));
 app.use("/styles", express.static(join(dirname(fileURLToPath(import.meta.url)), "..", "styles")));
+app.use("/scripts", express.static(join(dirname(fileURLToPath(import.meta.url)), "..", "scripts")));
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 
@@ -25,28 +30,70 @@ function requireQueueToken(req: Request, res: Response): boolean {
 }
 
 app.get("/", async (_req: Request, res: Response) => {
-    const entries = queue.queueContent;
-    res.render("index", { entries, error: null, duplicate: false });
+    res.render("index", { error: null, duplicate: false });
 });
 
 app.post("/submit", async (req: Request, res: Response) => {
     const url = String(req.body.url ?? "").trim();
-    const entries = queue.queueContent;
     if (!url) {
-        res.status(400).render("index", { entries, error: "Please paste a Facebook link.", duplicate: false });
+        res.status(400).json({ success: false, error: 'Please paste a Facebook link' });
         return;
     }
     try {
         const parsed = new URL(url);
-        if (parsed.protocol !== "https:" || !parsed.hostname.endsWith("facebook.com")) {
+        if (parsed.protocol !== "https:" || !parsed.hostname.endsWith(".facebook.com")) {
             throw new Error("Not a Facebook link");
         }
-    } catch {
-        res.status(400).render("index", { entries, error: "That does not look like a Facebook link. Please paste a facebook.com link.", duplicate: false });
+    } 
+    catch {
+        res.status(400).json({ success: false, error: 'That does not look like a Facebook link. Please paste a facebook.com link' });
         return;
     }
     const { duplicate } = await queue.enqueue(url);
-    res.render("index", { entries: queue.queueContent, error: null, duplicate });
+    if (duplicate) {
+        res.status(409).json({ success: false, error: 'Specified entry already exists in the queue'});
+        return;
+    }
+ 
+    res.status(200).json({ success: true });
+});
+
+app.get('/events', (req: Request, res: Response) => {
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+    res.flushHeaders?.();
+
+    res.write(`event: connected\n\n`);
+    
+    const onMarkEntry = (payload: QueueEntry) => {
+        res.write(`event: markEntry\ndata: ${JSON.stringify(payload)}\n\n`);
+    };
+
+    const onEnqueue = (payload: QueueEntry) => {
+        res.write(`event: enqueue\ndata: ${JSON.stringify(payload)}\n\n`);
+    }
+
+    const onRemoveEntry = (payload: QueueEntry) => {
+        // Placeholder
+    }
+
+    bus.on('markEntry', onMarkEntry);
+    bus.on('enqueue', onEnqueue);
+    bus.on('remove', onRemoveEntry);
+
+    res.write(`event: snapshot\ndata: ${JSON.stringify(queue.queueContent)}\n\n`);
+
+    const keepAlive = setInterval(() => {
+        res.write(": keepalive\n\n");
+    }, 25000);
+
+    req.on('close', () => {
+        clearInterval(keepAlive);
+        bus.off('markEntry', onMarkEntry);
+        bus.off('enqueue', onEnqueue);
+        bus.off('remove', onRemoveEntry);
+    });
 });
 
 // Read-only queue feed for the scheduled Muse processor.

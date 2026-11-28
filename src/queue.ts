@@ -5,13 +5,20 @@ import { dirname } from "node:path";
 
 import { QueueEntriesSchema, QueueEntry, QueueEntrySchema, QueueStatus, QueueStatusSchema } from "./types/queueEntry";
 import z from "zod";
+import EventEmitter from "node:events";
 
 export class QueueFileManager {
     #queueFilePath: string;
     #queueContent: QueueEntry[];
     #pendingUpdates: Promise<void> = Promise.resolve();
+    #bus: EventEmitter;
 
-    constructor(queueFilePath: string = process.env.QUEUE_FILE ?? "./data/queue.json") {
+    constructor(bus: EventEmitter, queueFilePath: string = process.env.QUEUE_FILE ?? "./data/queue.json") {
+        if (!bus) {
+            throw new Error('Event Emitter is missing or invalid');
+        }
+
+        this.#bus = bus;
         this.#queueFilePath = queueFilePath;
 
         if (!existsSync(dirname(this.queueFilePath))) {
@@ -57,6 +64,7 @@ export class QueueFileManager {
             }
             this.#queueContent.unshift(entry);
             await this.#saveQueue();
+            this.#bus.emit('enqueue', entry);
             return { entry, duplicate: false };
         });
     }
@@ -78,6 +86,7 @@ export class QueueFileManager {
             entry.status = status;
             Object.assign(entry, extra);
             await this.#saveQueue();
+            this.#bus.emit('markEntry', entry);
             return entry;
         });
     }

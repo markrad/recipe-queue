@@ -4,6 +4,8 @@ html(lang="en")
     meta(charset="utf-8")
     meta(name="viewport" content="width=device-width, initial-scale=1")
     link(rel="stylesheet", type="text/css" href="/styles/server.css")
+    script(src="https://code.jquery.com/jquery-3.7.1.js")
+    script(src="scripts/client.js")
     title Recipe queue
   body
     h1 Recipe queue
@@ -12,21 +14,12 @@ html(lang="en")
       p.error= error
     if duplicate
       p That link was already in the queue, so it was not added again.
-    form(method="post" action="/submit")
+    form#submit-form(method="post" action="/submit")
       input(type="url" name="url" placeholder="https://www.facebook.com/share/r/…" required)
       button(type="submit") Queue recipe
+    p#submit-status(role="status" aria-live="polite")
+    #connection-status Disconnected
+    #status-display
     h2 Queued links
-    if entries.length === 0
-      p No links queued yet.
-    else
-      ul
-        each entry in entries
-          li
-            strong(class=entry.status === "failed" ? "error" : null)= entry.status
-            |  — 
-            a(href=entry.url)= entry.url
-            div Submitted: #{entry.submittedAt}
-            if entry.mealieSlug
-              div Mealie: #{entry.mealieSlug}
-            if entry.error
-              div.error= entry.error
+    p#empty-queue Loading queue...
+    ul#queue-container
