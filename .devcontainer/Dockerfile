@@ -1,5 +1,8 @@
 FROM oven/bun:debian
 
+# Install dependencies
+RUN apt-get update && apt-get install -y uuid-runtime jq
+
 # Config Bun
 ENV PATH="~/.bun/bin:${PATH}"
 RUN ln -s /usr/local/bin/bun /usr/local/bin/node
