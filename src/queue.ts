@@ -26,7 +26,7 @@ export class QueueFileManager {
         }
 
         try {
-            if (!existsSync(this.queueFilePath)) {
+            if (existsSync(this.queueFilePath)) {
                 const raw = readFileSync(this.queueFilePath, 'utf-8');
                 const result = QueueEntriesSchema.safeParse(JSON.parse(raw));
                 if (!result.success) {
