@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, rename, writeFile } from "node:fs/promises";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 import { QueueEntriesSchema, QueueEntry, QueueEntrySchema, QueueStatus, QueueStatusSchema } from "./types/queueEntry";
@@ -26,9 +26,18 @@ export class QueueFileManager {
         }
 
         try {
-            const raw = readFileSync(this.queueFilePath, 'utf-8');
-            const parsed = QueueEntriesSchema.safeParse(JSON.parse(raw));
-            this.#queueContent = parsed.success ? parsed.data : [];
+            if (!existsSync(this.queueFilePath)) {
+                const raw = readFileSync(this.queueFilePath, 'utf-8');
+                const result = QueueEntriesSchema.safeParse(JSON.parse(raw));
+                if (!result.success) {
+                    throw new Error('Queue file format is not valid');
+                }
+                this.#queueContent = result.data;
+            }
+            else {
+                writeFileSync(this.queueFilePath, '[]', 'utf8');
+                this.#queueContent = [];
+            }
         }
         catch (err) {
             throw err;
