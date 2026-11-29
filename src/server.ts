@@ -1,4 +1,5 @@
 import express, { type Request, type Response } from "express";
+import morgan from "morgan";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EventEmitter } from "node:events";
@@ -15,9 +16,9 @@ const bus = new EventEmitter();
 const queue = new QueueFileManager(bus);
 
 app.set("view engine", "pug");
-app.set("views", join(dirname(fileURLToPath(import.meta.url)), "..", "views"));
-app.use("/styles", express.static(join(dirname(fileURLToPath(import.meta.url)), "..", "styles")));
-app.use("/scripts", express.static(join(dirname(fileURLToPath(import.meta.url)), "..", "scripts")));
+app.set("views", join(dirname(fileURLToPath(import.meta.url)), "views"));
+app.use("/styles", express.static(join(dirname(fileURLToPath(import.meta.url)), "styles")));
+app.use("/scripts", express.static(join(dirname(fileURLToPath(import.meta.url)), "scripts")));
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 
@@ -28,6 +29,13 @@ function requireQueueToken(req: Request, res: Response): boolean {
     res.status(401).json({ error: "Unauthorized" });
     return false;
 }
+app.use(morgan('dev', {
+    stream: {
+        write: message => {
+            console.debug(`Morgan: ${message.trim()}`);
+        }
+    }
+}));
 
 app.get("/", async (_req: Request, res: Response) => {
     res.render("index", { error: null, duplicate: false });
