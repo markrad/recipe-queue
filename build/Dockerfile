@@ -6,7 +6,6 @@ COPY package.json ./
 RUN bun install
 COPY tsconfig.json ./
 COPY src ./src
-COPY views ./views
 ENV PORT=3010
 ENV QUEUE_FILE=/app/data/queue.json
 VOLUME /app/data
