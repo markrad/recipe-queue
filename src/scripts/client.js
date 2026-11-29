@@ -33,9 +33,7 @@ $(function () {
 
         var form = this;
         var button = $(form).find("button[type=submit]");
-        var status = $("#submit-status");
         button.prop("disabled", true);
-        status.removeClass("error").text("Submitting...");
 
         try {
             var response = await fetch(form.action, {
@@ -65,8 +63,11 @@ $(function () {
         }
     });
 
-    function setConnectionState(label) {
-        $("#connection-status").text(label);
+    function setConnectionState(isConnected,label) {
+        $('#status-dot').toggleClass('connected', isConnected).toggleClass('disconnected', !isConnected);
+        $('#status-dot').toggleClass('disconnected', !isConnected);
+        $('#status-dot').attr('title', label);
+        $('#status-dot').attr('aria-label', label);
     }
 
     function handleQueueSnapshot(rawData) {
@@ -134,14 +135,14 @@ $(function () {
     }
     function connectEventStream() {
         if (!window.EventSource) {
-            setConnectionState("SSE not supported in this browser");
+            setConnectionState(false,"SSE not supported in this browser");
             return;
         }
 
         eventSource = new EventSource("/events");
 
         eventSource.onopen = function () {
-            setConnectionState("Connected (live)");
+            setConnectionState(true, "Connected to server");
         };
 
         eventSource.onmessage = function (event) {
@@ -168,9 +169,9 @@ $(function () {
         eventSource.onerror = function () {
             // EventSource automatically retries; reflect transient state in the UI
             if (eventSource.readyState === EventSource.CLOSED) {
-                setConnectionState("Disconnected");
+                setConnectionState(false,"Disconnected");
             } else {
-                setConnectionState("Reconnecting...");
+                setConnectionState(false, "Reconnecting...");
             }
         };
     }

@@ -8,7 +8,9 @@ html(lang="en")
     script(src="scripts/client.js")
     title Recipe queue
   body
-    h1 Recipe queue
+    h1
+      span#status-dot.disconnected(role="img", aria-label="Disconnected" title="Disconnected")
+      span Recipe queue
     p Paste a Facebook Reel or share link. It will be queued for import into Mealie.
     if error
       p.error= error
@@ -18,8 +20,6 @@ html(lang="en")
       input(type="url" name="url" placeholder="https://www.facebook.com/share/r/…" required)
       button(type="submit") Queue recipe
     p#submit-status(role="status" aria-live="polite")
-    #connection-status Disconnected
-    #status-display
     h2 Queued links
     p#empty-queue Loading queue...
     ul#queue-container
