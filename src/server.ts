@@ -1,5 +1,6 @@
 import express, { type Request, type Response } from "express";
 import morgan from "morgan";
+import favicon from 'serve-favicon';
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EventEmitter } from "node:events";
@@ -19,6 +20,7 @@ app.set("view engine", "pug");
 app.set("views", join(dirname(fileURLToPath(import.meta.url)), "views"));
 app.use("/styles", express.static(join(dirname(fileURLToPath(import.meta.url)), "styles")));
 app.use("/scripts", express.static(join(dirname(fileURLToPath(import.meta.url)), "scripts")));
+app.use(favicon(join(dirname(fileURLToPath(import.meta.url)), 'media/recipeq.png')));
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 
