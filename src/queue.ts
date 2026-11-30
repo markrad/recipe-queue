@@ -100,12 +100,45 @@ export class QueueFileManager {
         });
     }
 
+    async removeEntryById(id: string): Promise<boolean> {
+        return (await this.#removeEntries((item) => item.id === id)) > 0;
+    }
+
+    async removeEntryByDate(older: Date): Promise<boolean> {
+        await this.#removeEntries((item) => this.#isOnOrBefore(item.submittedAt, older));
+        return true;
+    }
+
+    async removeEntryByStatus(status: QueueStatus | QueueStatus[]): Promise<boolean> {
+        const statusArr = Array.isArray(status) ? status : [status];
+        await this.#removeEntries((item) => statusArr.includes(item.status));
+        return true;
+    }
+
     #serialize<T>(operation: () => Promise<T>): Promise<T> {
         const result = this.#pendingUpdates.then(operation);
         this.#pendingUpdates = result.then(() => undefined, () => undefined);
         return result;
     }
 
+    #removeEntries(predicate: (entry: QueueEntry) => boolean): Promise<number> {
+        return this.#serialize(async () => {
+            const entries = this.#queueContent.filter(predicate);
+            for (const entry of entries) {
+                const index = this.#queueContent.findIndex((item) => item.id === entry.id);
+                this.#queueContent.splice(index, 1);
+                await this.#saveQueue();
+                this.#bus.emit("remove", index);
+            }
+            return entries.length;
+        });
+    }
+
+    #isOnOrBefore(a: Date, b: Date) {
+        const dateA = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+        const dateB = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+        return dateA.getTime() <= dateB.getTime();
+    }
     async #saveQueue() {
         const file = this.#queueFilePath;
         await mkdir(dirname(file), { recursive: true });

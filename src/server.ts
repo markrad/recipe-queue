@@ -84,7 +84,7 @@ app.get('/events', (req: Request, res: Response) => {
         res.write(`event: enqueue\ndata: ${JSON.stringify(payload)}\n\n`);
     }
 
-    const onRemoveEntry = (payload: QueueEntry) => {
+    const onRemoveEntry = (index: number) => {
         // Placeholder
     }
 

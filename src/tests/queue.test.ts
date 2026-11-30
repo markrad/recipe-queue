@@ -65,6 +65,44 @@ describe("QueueFileManager", () => {
         expect(new Set(saved.map((entry: { url: string }) => entry.url)).size).toBe(3);
     });
 
+    it("removes an entry by id and returns false when the id is missing", async () => {
+        const { entry: removed } = await queue.enqueue("https://www.facebook.com/share/r/remove-by-id/");
+        const { entry: retained } = await queue.enqueue("https://www.facebook.com/share/r/retain-by-id/");
+
+        expect(await queue.removeEntryById(removed.id)).toBe(true);
+        expect(queue.queueContent.map((entry) => entry.id)).toEqual([retained.id]);
+        expect(JSON.parse(await readFile(queueFilePath, "utf8"))).toMatchObject([{ id: retained.id }]);
+
+        expect(await queue.removeEntryById("missing-id")).toBe(false);
+        expect(queue.queueContent.map((entry) => entry.id)).toEqual([retained.id]);
+    });
+
+    it("removes entries matching one or more statuses and persists the remaining entries", async () => {
+        const { entry: pending } = await queue.enqueue("https://www.facebook.com/share/r/retain-by-status/");
+        const { entry: done } = await queue.enqueue("https://www.facebook.com/share/r/remove-done/");
+        const { entry: failed } = await queue.enqueue("https://www.facebook.com/share/r/remove-failed/");
+        await queue.markEntry(done.id, "done");
+        await queue.markEntry(failed.id, "failed");
+
+        expect(await queue.removeEntryByStatus("failed")).toBe(true);
+        expect(await queue.removeEntryByStatus(["done"])).toBe(true);
+        expect(queue.queueContent.map((entry) => entry.id)).toEqual([pending.id]);
+        expect(JSON.parse(await readFile(queueFilePath, "utf8"))).toMatchObject([{ id: pending.id }]);
+    });
+
+    it("removes entries submitted on or before the specified calendar date", async () => {
+        const { entry: before } = await queue.enqueue("https://www.facebook.com/share/r/remove-before-date/");
+        const { entry: sameDay } = await queue.enqueue("https://www.facebook.com/share/r/remove-same-date/");
+        const { entry: after } = await queue.enqueue("https://www.facebook.com/share/r/retain-after-date/");
+        before.submittedAt = new Date(2024, 0, 1, 23, 59);
+        sameDay.submittedAt = new Date(2024, 0, 2, 8, 30);
+        after.submittedAt = new Date(2024, 0, 3, 0, 1);
+
+        expect(await queue.removeEntryByDate(new Date(2024, 0, 2, 12))).toBe(true);
+        expect(queue.queueContent.map((entry) => entry.id)).toEqual([after.id]);
+        expect(JSON.parse(await readFile(queueFilePath, "utf8"))).toMatchObject([{ id: after.id }]);
+    });
+
     it("emits the changed entry after enqueueing and marking it", async () => {
         type SavedEntry = { id: string; status: string; mealieSlug?: string };
         const events: Array<{
