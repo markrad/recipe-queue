@@ -122,17 +122,10 @@ $(function () {
         }
     }
 
-    function handleRemoveEntryEvent(rawData) {
-        var payload;
-        try {
-            payload = JSON.parse(rawData);
-        } catch (err) {
-            console.error("Failed to parse SSE JSON payload:", err, rawData);
-            return;
-        }
-
-        // appendLogEntry(payload);
+    function handleRemoveEntryEvent(id) {
+        $("#entry-" + id).remove();
     }
+    
     function connectEventStream() {
         if (!window.EventSource) {
             setConnectionState(false,"SSE not supported in this browser");
@@ -162,7 +155,7 @@ $(function () {
             handleEnqueueEvent(event.data);
         });
 
-        eventSource.addEventListener('removeEntry', function (event) {
+        eventSource.addEventListener('remove', function (event) {
             handleRemoveEntryEvent(event.data);
         });
 

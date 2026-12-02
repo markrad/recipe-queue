@@ -7,13 +7,14 @@ import { EventEmitter } from "node:events";
 
 import { QueueFileManager } from "./queue.ts";
 import { QueueEntry } from "./types/queueEntry.types.ts";
+import { QueueEvents } from "./types/queueEvents.ts";
 
 const DEFAULT_PORT = 3010;
 
 const app = express();
 const port = Number(process.env.PORT ?? DEFAULT_PORT);
 const queueToken = process.env.QUEUE_TOKEN ?? "";
-const bus = new EventEmitter();
+const bus = new EventEmitter<QueueEvents>();
 const queue = new QueueFileManager(bus);
 
 app.set("view engine", "pug");
@@ -84,8 +85,8 @@ app.get('/events', (req: Request, res: Response) => {
         res.write(`event: enqueue\ndata: ${JSON.stringify(payload)}\n\n`);
     }
 
-    const onRemoveEntry = (index: number) => {
-        // Placeholder
+    const onRemoveEntry = (id: string) => {
+        res.write(`event: remote\ndata: ${id}`);
     }
 
     bus.on('markEntry', onMarkEntry);
