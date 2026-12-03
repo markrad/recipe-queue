@@ -7,12 +7,13 @@ import { QueueFileManager } from "../queue.ts";
 import EventEmitter from "node:events";
 import { readFileSync } from "node:fs";
 import type { QueueEntry } from "../types/queueEntry.types.ts";
+import { QueueEvents } from "../types/queueEvents.ts";
 
 describe("QueueFileManager", () => {
     let tempDir: string;
     let queueFilePath: string;
     let queue: QueueFileManager;
-    const bus = new EventEmitter();
+    const bus = new EventEmitter<QueueEvents>();
 
     beforeEach(async () => {
         tempDir = await mkdtemp(join(tmpdir(), "recipe-queue-test-"));
