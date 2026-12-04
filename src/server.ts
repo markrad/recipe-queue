@@ -8,6 +8,7 @@ import { EventEmitter } from "node:events";
 import { QueueFileManager } from "./queue.ts";
 import { QueueEntry } from "./types/queueEntry.types.ts";
 import { QueueEvents } from "./types/queueEvents.ts";
+import { uniqueNamesGenerator, adjectives, animals  } from "unique-names-generator";
 
 const DEFAULT_PORT = 3010;
 
@@ -70,22 +71,27 @@ app.post("/submit", async (req: Request, res: Response) => {
 });
 
 app.get('/events', (req: Request, res: Response) => {
+    const clientId = uniqueNamesGenerator({ dictionaries: [ adjectives, animals ] }) ;
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
     res.flushHeaders?.();
 
-    res.write(`event: connected\n\n`);
+    res.write('event: connected\ndata: ' + clientId + '\n\n');
+    console.log(`Client ${clientId} connected`);
     
     const onMarkEntry = (payload: QueueEntry) => {
+        console.log(`markEntry: ${payload.id} -> ${clientId}`);
         res.write(`event: markEntry\ndata: ${JSON.stringify(payload)}\n\n`);
     };
 
     const onEnqueue = (payload: QueueEntry) => {
+        console.log(`enqueue: ${payload.id} -> ${clientId}`);
         res.write(`event: enqueue\ndata: ${JSON.stringify(payload)}\n\n`);
     }
 
     const onRemoveEntry = (id: string) => {
+        console.log(`remove: ${id} -> ${clientId}`);
         res.write(`event: remote\ndata: ${id}`);
     }
 

@@ -28,6 +28,12 @@ $(function () {
         $("#empty-queue").hide();
     }
 
+    function showErrorDialog(title, message) {
+        $("#error-dialog-title").text(title);
+        $("#error-dialog-message").text(message);
+        $("#error-dialog")[0].showModal();
+    }
+
     $("#submit-form").on("submit", async function (event) {
         event.preventDefault();
 
@@ -53,11 +59,11 @@ $(function () {
                 //     window.location.reload();
                 // }, 700);
             } else {
-                status.addClass("error").text(result.error || "Unable to queue recipe.");   // TODO: Add an error dialog message
+                showErrorDialog("Unable to queue recipe", result.error || "Unable to queue recipe.");
             }
         } catch (error) {
             console.error("Failed to submit recipe:", error);
-            status.addClass("error").text("Could not submit the recipe. Please try again.");
+            showErrorDialog("Unable to submit recipe", "Could not submit the recipe. Please try again.");
         } finally {
             button.prop("disabled", false);
         }
@@ -142,7 +148,10 @@ $(function () {
             handleServerPayload(event.data);
         };
 
-        // Optional: handle named events if your server sends `event: status\n`
+        eventSource.addEventListener('connected', function (event) {
+            console.log("Connected to server event stream as client ID:", event.data);
+        });
+
         eventSource.addEventListener("markEntry", function (event) {
             handleMarkEntryEvent(event.data);
         });

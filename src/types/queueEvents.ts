@@ -4,4 +4,5 @@ export type QueueEvents = {
     enqueue: [entry: QueueEntry];
     markEntry: [entry: QueueEntry];
     remove: [id: string];
+    connected: [id: string];
 };    

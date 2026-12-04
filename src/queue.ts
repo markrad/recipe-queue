@@ -81,7 +81,7 @@ export class QueueFileManager {
 
     async markEntry(id: string, status: QueueStatus, extra?: Partial<QueueEntry>): Promise<QueueEntry | null> {
         return this.#serialize(async () => {
-            const entry = this.#queueContent.find((item) => item.id == id);
+            const entry: QueueEntry | undefined = this.#queueContent.find((item) => item.id == id);
             if (!entry) {
                 console.error(`Specified id is not present ${id}`);
                 return null;

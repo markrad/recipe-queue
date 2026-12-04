@@ -21,6 +21,16 @@ button {
     padding: 0.5rem 1rem;
 }
 
+dialog {
+    border: 1px solid #888;
+    border-radius: 0.25rem;
+    max-width: 32rem;
+}
+
+dialog::backdrop {
+    background: rgb(0 0 0 / 0.4);
+}
+
 .error {
     color: #b00020;
 }
