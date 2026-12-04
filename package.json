@@ -4,6 +4,7 @@
         "morgan": "^1.12.1",
         "pug": "^3.0.3",
         "serve-favicon": "^2.5.1",
+        "unique-names-generator": "^4.7.1",
         "zod": "^4.6.7"
     },
     "description": "Simple form that queues Facebook Reel links for later import into Mealie",
@@ -25,5 +26,5 @@
         "test": "bun test"
     },
     "type": "module",
-    "version": "0.1.4"
+    "version": "0.1.5"
 }
