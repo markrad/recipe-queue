@@ -102,7 +102,7 @@ $(function () {
         var payload;
         try {
             payload = JSON.parse(rawData);
-            $li = $("#entry-" + payload.id);
+            const $li = $("#entry-" + payload.id);
             if ($li.length > 0) {
                 $li.find(".entry-status").text(payload.status).addClass(payload.status === 'failed' ? 'error' : '');
                 if (payload.error) {
@@ -142,10 +142,6 @@ $(function () {
 
         eventSource.onopen = function () {
             setConnectionState(true, "Connected to server");
-        };
-
-        eventSource.onmessage = function (event) {
-            handleServerPayload(event.data);
         };
 
         eventSource.addEventListener('connected', function (event) {

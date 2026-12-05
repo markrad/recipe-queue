@@ -1,12 +1,27 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, rename, writeFile } from "node:fs/promises";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 import { QueueEntriesSchema, QueueEntry, QueueEntrySchema, QueueStatus, QueueStatusSchema } from "./types/queueEntry";
 import z from "zod";
 import EventEmitter from "node:events";
 import { QueueEvents } from "./types/queueEvents";
+
+// Compare queue URLs ignoring hostname case, trailing slashes and
+// query/fragment differences, so the same link pasted in a slightly
+// different form still counts as a duplicate. The stored URL is left
+// untouched.
+function normalizeUrl(raw: string): string {
+    try {
+        const parsed = new URL(raw);
+        const path = parsed.pathname.replace(/\/+$/, "") || "/";
+        return `${parsed.protocol}//${parsed.hostname.toLowerCase()}${path}`;
+    }
+    catch {
+        return raw;
+    }
+}
 
 export class QueueFileManager {
     #queueFilePath: string;
@@ -22,12 +37,11 @@ export class QueueFileManager {
         this.#bus = bus;
         this.#queueFilePath = queueFilePath;
 
-        if (!existsSync(dirname(this.queueFilePath))) {
-            throw new Error(`Specified queue file path ${this.#queueFilePath} does not exist`);
-        }
+        // Create the queue directory on first run instead of failing to start.
+        mkdirSync(dirname(this.queueFilePath), { recursive: true });
 
-        try {
-            if (existsSync(this.queueFilePath)) {
+        if (existsSync(this.queueFilePath)) {
+            try {
                 const raw = readFileSync(this.queueFilePath, 'utf-8');
                 const result = QueueEntriesSchema.safeParse(JSON.parse(raw));
                 if (!result.success) {
@@ -35,13 +49,24 @@ export class QueueFileManager {
                 }
                 this.#queueContent = result.data;
             }
-            else {
+            catch (err) {
+                // A corrupt queue file must not prevent startup: keep a copy
+                // for inspection and start with an empty queue.
+                const backup = `${this.queueFilePath}.corrupt-${Date.now()}`;
+                try {
+                    renameSync(this.queueFilePath, backup);
+                }
+                catch {
+                    // If the backup fails, fall through and overwrite below.
+                }
+                console.error(`Queue file ${this.queueFilePath} is not valid (${err}); moved to ${backup} and starting with an empty queue.`);
                 writeFileSync(this.queueFilePath, '[]', 'utf8');
                 this.#queueContent = [];
             }
         }
-        catch (err) {
-            throw err;
+        else {
+            writeFileSync(this.queueFilePath, '[]', 'utf8');
+            this.#queueContent = [];
         }
     }
 
@@ -55,7 +80,7 @@ export class QueueFileManager {
 
     async enqueue(url: string): Promise<{ entry: QueueEntry; duplicate: boolean }> {
         return this.#serialize(async () => {
-            const existing = this.#queueContent.find((entry) => entry.url === url);
+            const existing = this.#queueContent.find((entry) => normalizeUrl(entry.url) === normalizeUrl(url));
             if (existing) {
                 return { entry: existing, duplicate: true };
             }

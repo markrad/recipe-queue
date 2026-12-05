@@ -1,6 +1,5 @@
 FROM oven/bun:1 AS base
-RUN apt-get update
-RUN apt-get install -y curl
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json ./
 RUN bun install
