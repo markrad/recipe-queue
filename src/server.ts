@@ -53,7 +53,7 @@ app.post("/submit", async (req: Request, res: Response) => {
     }
     try {
         const parsed = new URL(url);
-        if (parsed.protocol !== "https:" || !parsed.hostname.endsWith(".facebook.com")) {
+        if (parsed.protocol !== "https:" || (parsed.hostname !== "facebook.com" && !parsed.hostname.endsWith(".facebook.com"))) {
             throw new Error("Not a Facebook link");
         }
     } 
@@ -92,7 +92,7 @@ app.get('/events', (req: Request, res: Response) => {
 
     const onRemoveEntry = (id: string) => {
         console.log(`remove: ${id} -> ${clientId}`);
-        res.write(`event: remote\ndata: ${id}`);
+        res.write(`event: remove\ndata: ${id}\n\n`);
     }
 
     bus.on('markEntry', onMarkEntry);
@@ -125,7 +125,11 @@ app.get("/queue", async (req: Request, res: Response) => {
 // and leave this endpoint unused.
 app.post("/queue/:id/complete", async (req: Request, res: Response) => {
     if (!requireQueueToken(req, res)) return;
-    const status = req.body.status === "failed" ? "failed" : "done";
+    const status = req.body.status;
+    if (status !== "done" && status !== "failed") {
+        res.status(400).json({ error: 'status must be "done" or "failed"' });
+        return;
+    }
     const entry = await queue.markEntry(req.params.id, status, {
         mealieSlug: typeof req.body.mealieSlug === "string" ? req.body.mealieSlug : undefined,
         error: typeof req.body.error === "string" ? req.body.error : undefined,
